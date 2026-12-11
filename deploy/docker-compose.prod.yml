@@ -1,0 +1,101 @@
+# Production stack for the VPS: API, Postgres, Redis, Caddy (HTTPS) and nightly backups.
+# The web app runs on Vercel; models run on a separate GPU host.
+#
+#   cd deploy && cp .env.production.example .env && nano .env
+#   docker compose -f docker-compose.prod.yml up -d --build
+name: benihime
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      BENIHIME_ENV: production
+      BENIHIME_DATABASE_URL: postgresql+psycopg://benihime:${POSTGRES_PASSWORD}@postgres:5432/benihime
+      BENIHIME_REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      BENIHIME_WORKER_TOKEN: ${BENIHIME_WORKER_TOKEN:?set BENIHIME_WORKER_TOKEN in .env}
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    # GPU workers reach the API only over the private tunnel (Tailscale), never publicly.
+    ports:
+      - "${PRIVATE_BIND_IP:-127.0.0.1}:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      retries: 5
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: benihime
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: benihime
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U benihime"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    # GPU workers read the job queue over the private tunnel only.
+    ports:
+      - "${PRIVATE_BIND_IP:-127.0.0.1}:6379:6379"
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping"]
+      interval: 5s
+      retries: 10
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:-api.benihime.co.in}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+      - caddyconfig:/config
+    depends_on:
+      - api
+
+  # Nightly Postgres dump into the pgbackups volume. Prune old dumps by hand
+  # or with a host cron job (see deploy/README.md).
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgbackups:/backups
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        while true; do
+          pg_dump -h postgres -U benihime -Fc benihime > /backups/benihime-$$(date +%F).dump && echo "backup ok"
+          sleep 86400
+        done
+    depends_on:
+      postgres: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  redisdata:
+  caddydata:
+  caddyconfig:
+  pgbackups:

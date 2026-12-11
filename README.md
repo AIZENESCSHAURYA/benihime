@@ -94,6 +94,10 @@ Kage currently runs a **demo model** that renders your prompt onto a placeholder
 | `pnpm db:migrate` | Apply database migrations |
 | `docker compose down` | Stop Postgres and Redis (data is kept in a volume) |
 
+## Deploying
+
+See [`deploy/README.md`](deploy/README.md): web on Vercel at `benihime.co.in`, API stack on a VPS at `api.benihime.co.in` (Docker Compose with Caddy HTTPS, Postgres, Redis and nightly backups).
+
 ## Project rules
 
 - **Never invent data.** No made-up prices, usage numbers, metrics, users or creations. Show honest empty states until the API serves real data.
