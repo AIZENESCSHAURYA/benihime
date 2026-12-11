@@ -1,0 +1,25 @@
+{
+	email {$ACME_EMAIL}
+}
+
+# Public API. Browsers don't call it directly: the web app on Vercel proxies /api/* here,
+# so cookies stay first-party on benihime.co.in.
+{$API_DOMAIN} {
+	encode zstd gzip
+
+	# Worker-only routes are reachable over the private tunnel, never from the internet.
+	@internal path /internal/*
+	respond @internal 404
+
+	reverse_proxy api:8000 {
+		# Stream Server-Sent Events (live job progress) immediately.
+		flush_interval -1
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
