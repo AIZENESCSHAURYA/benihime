@@ -96,7 +96,7 @@ Kage currently runs a **demo model** that renders your prompt onto a placeholder
 
 ## Deploying
 
-See [`deploy/README.md`](deploy/README.md): web on Vercel at `benihime.co.in`, API stack on a VPS at `api.benihime.co.in` (Docker Compose with Caddy HTTPS, Postgres, Redis and nightly backups).
+Free plan (no VPS): [`deploy/FREE_HOSTING.md`](deploy/FREE_HOSTING.md), with Vercel + Render + Neon + Upstash. VPS: [`deploy/README.md`](deploy/README.md): web on Vercel at `benihime.co.in`, API stack on a VPS at `api.benihime.co.in` (Docker Compose with Caddy HTTPS, Postgres, Redis and nightly backups).
 
 ## Project rules
 

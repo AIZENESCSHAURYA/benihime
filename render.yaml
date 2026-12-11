@@ -1,0 +1,21 @@
+# Render Blueprint: the Benihime API on Render's free plan.
+# Postgres comes from Neon and Redis from Upstash (both free); see deploy/FREE_HOSTING.md.
+services:
+  - type: web
+    name: benihime-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: BENIHIME_ENV
+        value: production
+      - key: BENIHIME_DATABASE_URL
+        sync: false # Neon connection string
+      - key: BENIHIME_REDIS_URL
+        sync: false # Upstash rediss:// URL
+      - key: BENIHIME_WORKER_TOKEN
+        generateValue: true
