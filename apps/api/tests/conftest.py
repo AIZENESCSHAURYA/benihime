@@ -16,6 +16,9 @@ TEST_DB_URL = os.environ.setdefault(
 )
 os.environ.setdefault("BENIHIME_ENV", "test")
 os.environ.setdefault("BENIHIME_COOKIE_SECURE", "false")
+os.environ.setdefault("BENIHIME_REDIS_URL", "redis://localhost:6379/15")
+os.environ.setdefault("BENIHIME_WORKER_TOKEN", "test-worker-token")
+WORKER_TOKEN = os.environ["BENIHIME_WORKER_TOKEN"]
 
 
 def _ensure_database() -> None:
@@ -31,6 +34,7 @@ _ensure_database()
 
 import app.models  # noqa: E402, F401
 from app.core.db import Base, engine  # noqa: E402
+from app.core.redis import get_redis  # noqa: E402
 from app.main import app  # noqa: E402
 
 
@@ -39,6 +43,7 @@ async def _schema() -> AsyncIterator[None]:
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
+    await get_redis().flushdb()
     yield
     await engine.dispose()
 
@@ -48,3 +53,20 @@ async def client() -> AsyncIterator[AsyncClient]:
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         yield c
+
+
+@pytest.fixture
+async def user_client(client: AsyncClient) -> AsyncClient:
+    """A client signed in as a fresh user."""
+    import uuid
+
+    r = await client.post(
+        "/auth/signup",
+        json={
+            "email": f"u-{uuid.uuid4().hex[:10]}@example.com",
+            "display_name": "Tester",
+            "password": "long-enough-password",
+        },
+    )
+    assert r.status_code == 201
+    return client

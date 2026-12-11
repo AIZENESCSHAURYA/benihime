@@ -20,6 +20,12 @@ class Settings(BaseSettings):
     # Secure cookies need HTTPS; on by default outside development.
     cookie_secure: bool | None = None
 
+    # Jobs and GPU workers
+    # Shared secret GPU workers send as "Authorization: Bearer <token>". Unset = internal API off.
+    worker_token: str | None = None
+    max_active_jobs_per_user: int = 4
+    worker_heartbeat_seconds: int = 30
+
     @property
     def secure_cookies(self) -> bool:
         return self.cookie_secure if self.cookie_secure is not None else self.env != "development"

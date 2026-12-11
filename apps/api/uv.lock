@@ -133,6 +133,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "benihime-worker" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "ruff" },
@@ -152,9 +153,25 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "benihime-worker", editable = "../worker" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "pytest-asyncio", specifier = ">=1.5.0" },
     { name = "ruff", specifier = ">=0.17.7" },
+]
+
+[[package]]
+name = "benihime-worker"
+version = "0.1.0"
+source = { editable = "../worker" }
+dependencies = [
+    { name = "httpx" },
+    { name = "redis" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.28" },
+    { name = "redis", specifier = ">=5.2" },
 ]
 
 [[package]]

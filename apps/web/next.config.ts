@@ -6,6 +6,9 @@ import type { NextConfig } from "next";
 const API_ORIGIN = process.env.BENIHIME_API_ORIGIN ?? "http://localhost:8000";
 
 const nextConfig: NextConfig = {
+  // Next's gzip buffers proxied Server-Sent Events (live job progress) until the stream ends.
+  // Compression is done by the reverse proxy (Caddy) in production instead.
+  compress: false,
   cacheComponents: true,
   partialPrefetching: true,
   typedRoutes: true,

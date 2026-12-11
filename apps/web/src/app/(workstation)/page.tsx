@@ -1,4 +1,5 @@
-import { BookOpenCheck, Clapperboard, FolderPlus, ImageIcon, ListTodo, Plus } from "lucide-react";
+import { BookOpenCheck, Clapperboard, FolderPlus, ImageIcon, Plus } from "lucide-react";
+import { RunningList } from "@/components/jobs/running-list";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -78,9 +79,7 @@ export default function WorkstationHome() {
 
       <section aria-labelledby="running">
         <SectionHeading id="running" title="Running and scheduled" description="Live status from the job queue." />
-        <EmptyState icon={ListTodo} title="No jobs running">
-          When you generate something, its real progress shows here.
-        </EmptyState>
+        <RunningList />
       </section>
 
       <p className="flex items-center justify-center gap-2 text-meta text-muted">

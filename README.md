@@ -8,6 +8,7 @@ This repository is a modular monolith:
 |---|---|---|
 | `apps/web` | Web app | Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS 4, Radix UI, Motion, TanStack Query, Zustand, Zod |
 | `apps/api` | API | Python 3.13, FastAPI, SQLAlchemy 2 (async), Alembic, Postgres, Redis, managed with `uv` |
+| `apps/worker` | GPU worker SDK and the Kage worker | Python, Redis Streams, httpx |
 | `docker-compose.yml` | Local Postgres 17 and Redis 7 | Docker |
 
 Models run on a separate GPU host that the browser never reaches. The web app proxies `/api/*` to FastAPI, so the browser stays same-origin and session cookies work without CORS.
@@ -39,10 +40,11 @@ cd benihime
 
 ```bash
 pnpm install
-cd apps/api && uv sync && cd ../..
+cd apps/api && uv sync && cp .env.example .env && cd ../..
+cd apps/worker && cp .env.example .env && cd ../..
 ```
 
-### 4. Start everything (three Git Bash tabs)
+### 4. Start everything (four Git Bash tabs)
 
 ```bash
 # Tab 1: Postgres + Redis
@@ -56,11 +58,23 @@ pnpm api
 
 # Tab 3: web app on http://localhost:3000
 pnpm dev
+
+# Tab 4: the Kage worker, running the DEMO model (no real model is connected yet)
+pnpm worker:kage
 ```
 
 Open http://localhost:3000. You'll land on the sign-in page: choose **Create an account**. Accounts live in your local Postgres. Check the API through the web proxy at http://localhost:3000/api/health/ready, which reports Postgres and Redis status.
 
 Signing in needs the API and Postgres running. The `/design-system` page and the sign-in screens render without them.
+
+## How generation works
+
+1. Generate (Home composer or an engine page) sends `POST /api/jobs`. The API stores the job and adds it to that engine's Redis Stream (`benihime:jobs:kage`).
+2. A GPU worker (`apps/worker`) takes the job, then reports `start`, `progress` and `complete` or `fail` to the API's internal endpoints with a shared token.
+3. The API saves each update and publishes it. The browser follows it over Server-Sent Events (`/api/jobs/{id}/events`), so the progress bar shows only what the worker actually reports.
+4. Workers send a heartbeat every 10 s. Generate is enabled only for engines with a live worker.
+
+Kage currently runs a **demo model** that renders your prompt onto a placeholder card. Results are labelled "Demo output". To connect a real model, see `apps/worker/README.md`.
 
 ## How auth works
 

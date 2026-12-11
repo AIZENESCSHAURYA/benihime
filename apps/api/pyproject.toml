@@ -17,10 +17,14 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "benihime-worker",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "ruff>=0.17.7",
 ]
+
+[tool.uv.sources]
+benihime-worker = { path = "../worker", editable = true }
 
 [tool.ruff]
 line-length = 100
