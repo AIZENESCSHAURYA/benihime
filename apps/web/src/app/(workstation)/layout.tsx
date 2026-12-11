@@ -1,5 +1,7 @@
 import { Sidebar } from "@/components/shell/sidebar";
+import { Suspense } from "react";
 import { Topbar } from "@/components/shell/topbar";
+import { UserMenu, UserMenuFallback } from "@/components/shell/user-menu";
 
 export default function WorkstationLayout({ children }: LayoutProps<"/">) {
   return (
@@ -12,7 +14,13 @@ export default function WorkstationLayout({ children }: LayoutProps<"/">) {
       </a>
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar />
+        <Topbar
+          account={
+            <Suspense fallback={<UserMenuFallback />}>
+              <UserMenu />
+            </Suspense>
+          }
+        />
         <main id="main" className="flex-1">
           {children}
         </main>

@@ -48,6 +48,9 @@ cd apps/api && uv sync && cd ../..
 # Tab 1: Postgres + Redis
 docker compose up -d
 
+# Tab 2: create the database tables (first time, and after pulling new migrations)
+pnpm db:migrate
+
 # Tab 2: API on http://localhost:8000 (docs at /docs)
 pnpm api
 
@@ -55,9 +58,15 @@ pnpm api
 pnpm dev
 ```
 
-Open http://localhost:3000. Check the API through the web proxy at http://localhost:3000/api/health/ready, which reports Postgres and Redis status.
+Open http://localhost:3000. You'll land on the sign-in page: choose **Create an account**. Accounts live in your local Postgres. Check the API through the web proxy at http://localhost:3000/api/health/ready, which reports Postgres and Redis status.
 
-The web app works without the API and Docker too. Only pages that need data will show errors.
+Signing in needs the API and Postgres running. The `/design-system` page and the sign-in screens render without them.
+
+## How auth works
+
+- The API owns accounts and sessions: Argon2id password hashes (`pwdlib`), and a random session token in an `httpOnly`, `SameSite=Lax` cookie (`bh_session`, `Secure` outside development). Only the token's SHA-256 is stored, in `user_sessions`, so sign-out and expiry are enforced on the server.
+- The browser only talks to the web app. `/api/*` is proxied to FastAPI, so the cookie is first-party.
+- `src/proxy.ts` makes an optimistic check (is there a cookie?) to redirect to `/login`. The real check is `getCurrentUser()` in `src/lib/auth.ts`, which asks the API, plus the `CurrentUser` dependency on every protected API route.
 
 ### Useful commands
 
@@ -68,7 +77,7 @@ The web app works without the API and Docker too. Only pages that need data will
 | `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript |
 | `pnpm api` | FastAPI dev server with reload |
 | `pnpm api:test` | API tests |
-| `cd apps/api && uv run alembic upgrade head` | Apply database migrations |
+| `pnpm db:migrate` | Apply database migrations |
 | `docker compose down` | Stop Postgres and Redis (data is kept in a volume) |
 
 ## Project rules
