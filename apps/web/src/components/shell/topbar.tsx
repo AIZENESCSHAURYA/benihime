@@ -3,10 +3,11 @@
 import { Bell, CircleHelp, Menu, Plus, Search, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
+import type { ReactNode } from "react";
 import { useUI } from "@/stores/ui";
 
 /** Top bar per §57: search, help, notifications, invite team, new project. */
-export function Topbar() {
+export function Topbar({ account }: { account: ReactNode }) {
   const setMobileNav = useUI((s) => s.setMobileNav);
 
   return (
@@ -48,6 +49,7 @@ export function Topbar() {
         <Button size="sm">
           <Plus /> <span className="hidden sm:inline">New project</span>
         </Button>
+        <div className="ml-1.5">{account}</div>
       </div>
     </header>
   );

@@ -14,6 +14,16 @@ class Settings(BaseSettings):
     # The browser reaches the API through the Next.js /api proxy, so CORS stays closed by default.
     cors_origins: list[str] = []
 
+    # Sessions
+    session_cookie_name: str = "bh_session"
+    session_days: int = 30
+    # Secure cookies need HTTPS; on by default outside development.
+    cookie_secure: bool | None = None
+
+    @property
+    def secure_cookies(self) -> bool:
+        return self.cookie_secure if self.cookie_secure is not None else self.env != "development"
+
 
 @lru_cache
 def get_settings() -> Settings:
