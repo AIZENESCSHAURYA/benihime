@@ -1,3 +1,30 @@
+# Dependencies
 node_modules/
+.pnpm-store/
+.venv/
+__pycache__/
+*.pyc
+
+# Builds
+.next/
+out/
 dist/
+build/
 *.tsbuildinfo
+next-env.d.ts
+
+# Env and secrets
+.env
+.env.*
+!.env.example
+
+# Tooling
+.ruff_cache/
+.pytest_cache/
+coverage/
+*.log
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
