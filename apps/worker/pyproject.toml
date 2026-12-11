@@ -1,0 +1,24 @@
+[project]
+name = "benihime-worker"
+version = "0.1.0"
+description = "SDK for Benihime GPU workers: pull jobs from the queue, report progress and results."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "httpx>=0.28",
+    "redis>=5.2",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "ASYNC"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/benihime_worker/kage.py" = ["E501"]  # inline SVG template

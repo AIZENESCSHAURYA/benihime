@@ -14,6 +14,7 @@
     "api:test": "cd apps/api && uv run pytest",
     "db:up": "docker compose up -d postgres redis",
     "db:down": "docker compose down",
-    "db:migrate": "cd apps/api && uv run alembic upgrade head"
+    "db:migrate": "cd apps/api && uv run alembic upgrade head",
+    "worker:kage": "cd apps/worker && uv run --env-file .env python -m benihime_worker kage"
   }
 }

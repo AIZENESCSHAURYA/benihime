@@ -4,6 +4,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api import health
 from app.auth.router import router as auth_router
 from app.core.config import get_settings
+from app.jobs import internal as jobs_internal
+from app.jobs.router import router as jobs_router
 
 settings = get_settings()
 
@@ -24,3 +26,5 @@ if settings.cors_origins:
 
 app.include_router(health.router)
 app.include_router(auth_router)
+app.include_router(jobs_router)
+app.include_router(jobs_internal.router)

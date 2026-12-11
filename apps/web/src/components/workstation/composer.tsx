@@ -1,11 +1,14 @@
 "use client";
 
-import { ChevronDown, Mic, Paperclip, Sparkles } from "lucide-react";
+import { ChevronDown, Loader2, Mic, Paperclip, Sparkles } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { DropdownMenu } from "radix-ui";
+import type { Route } from "next";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
+import { useCreateJob, useEngineOnline } from "@/hooks/use-jobs";
 import { ENGINES, type EngineSlug } from "@/lib/engines";
 import { cn } from "@/lib/utils";
 
@@ -18,14 +21,25 @@ const SUGGESTIONS: { label: string; engine: EngineSlug; output: string }[] = [
 ];
 
 /**
- * Creative composer (§17, §57). Generation is not wired yet: the Generate button stays
- * disabled until the engine's backend job endpoint exists, so the UI never fakes progress.
+ * Creative composer (§17, §57). Generate queues a real job and opens the engine workspace,
+ * where live progress streams in. It is enabled only while a GPU worker for the engine is online.
  */
 export function Composer() {
   const [engineSlug, setEngineSlug] = useState<EngineSlug>("kage");
   const engine = ENGINES.find((e) => e.slug === engineSlug)!;
   const [output, setOutput] = useState(engine.outputs[0]);
   const [prompt, setPrompt] = useState("");
+  const router = useRouter();
+  const { online, isPending: checking } = useEngineOnline(engineSlug);
+  const create = useCreateJob();
+
+  function generate() {
+    if (!prompt.trim()) return;
+    create.mutate(
+      { engine: engineSlug, output, prompt: prompt.trim() },
+      { onSuccess: () => router.push(`/engines/${engineSlug}` as Route) },
+    );
+  }
 
   function pickEngine(slug: EngineSlug, nextOutput?: string) {
     const next = ENGINES.find((e) => e.slug === slug)!;
@@ -121,13 +135,13 @@ export function Composer() {
                 </Button>
               </span>
             </Tooltip>
-            <Tooltip content="Generation goes live when this engine's model is connected">
-              <span>
-                <Button disabled aria-describedby="composer-note">
-                  <Sparkles /> Generate
-                </Button>
-              </span>
-            </Tooltip>
+            <Button
+              onClick={generate}
+              disabled={!online || !prompt.trim() || create.isPending}
+              aria-describedby="composer-note"
+            >
+              {create.isPending ? <Loader2 className="animate-spin" /> : <Sparkles />} Generate
+            </Button>
           </div>
         </div>
       </div>
@@ -142,7 +156,11 @@ export function Composer() {
           transition={{ duration: 0.2 }}
           className="px-1 text-meta text-muted"
         >
-          {engine.name}: {engine.summary}
+          {create.isError
+            ? create.error.message
+            : checking || online
+              ? `${engine.name}: ${engine.summary}`
+              : `${engine.name}: ${engine.summary} No GPU worker is online for it yet, so generation is off.`}
         </motion.p>
       </AnimatePresence>
 
